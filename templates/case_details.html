@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+
+{% block title %}Case Details - Indian Court Case Tracker{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-10 mx-auto">
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="h2 mb-2">
+                    <i class="fas fa-gavel me-2"></i>
+                    Case Details
+                </h1>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Home</a></li>
+                        <li class="breadcrumb-item active">Case Details</li>
+                    </ol>
+                </nav>
+            </div>
+            <a href="{{ url_for('index') }}" class="btn btn-outline-primary">
+                <i class="fas fa-search me-2"></i>New Search
+            </a>
+        </div>
+
+        <!-- Case Information Card -->
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Case Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td class="fw-bold text-muted">Case Type:</td>
+                                <td>{{ case.case_type }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold text-muted">Case Number:</td>
+                                <td>{{ case.case_number }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold text-muted">Filing Year:</td>
+                                <td>{{ case.filing_year }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td class="fw-bold text-muted">Filing Date:</td>
+                                <td>{{ case.filing_date or 'Not available' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold text-muted">Next Hearing:</td>
+                                <td>
+                                    {% if case.next_hearing_date %}
+                                        <span class="badge bg-warning">{{ case.next_hearing_date }}</span>
+                                    {% else %}
+                                        <span class="text-muted">Not scheduled</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold text-muted">Last Updated:</td>
+                                <td>{{ case.updated_at.strftime('%B %d, %Y at %I:%M %p') }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Parties Information -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header bg-success text-white">
+                        <h6 class="mb-0">
+                            <i class="fas fa-user me-2"></i>
+                            Petitioner/Applicant
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        {% if case.petitioner %}
+                            <p class="mb-0">{{ case.petitioner }}</p>
+                        {% else %}
+                            <p class="text-muted mb-0">Information not available</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header bg-danger text-white">
+                        <h6 class="mb-0">
+                            <i class="fas fa-user-tie me-2"></i>
+                            Respondent/Defendant
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        {% if case.respondent %}
+                            <p class="mb-0">{{ case.respondent }}</p>
+                        {% else %}
+                            <p class="text-muted mb-0">Information not available</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Orders and Judgments -->
+        <div class="card mt-4">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0">
+                    <i class="fas fa-file-pdf me-2"></i>
+                    Orders & Judgments
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if case.orders and case.orders|length > 0 %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Title</th>
+                                    <th>Type</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in case.orders %}
+                                <tr>
+                                    <td>
+                                        <i class="fas fa-file-pdf text-danger me-2"></i>
+                                        {{ order.title }}
+                                    </td>
+                                    <td>
+                                        {% if 'order' in order.title.lower() %}
+                                            <span class="badge bg-info">Order</span>
+                                        {% elif 'judgment' in order.title.lower() %}
+                                            <span class="badge bg-success">Judgment</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Document</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{{ order.url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-external-link-alt me-1"></i>
+                                            View
+                                        </a>
+                                        <button class="btn btn-sm btn-outline-success" onclick="downloadPDF('{{ order.url }}', '{{ order.title }}')">
+                                            <i class="fas fa-download me-1"></i>
+                                            Download
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-file-pdf fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No orders or judgments available for this case.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Case Summary -->
+        <div class="card mt-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-clipboard-list me-2"></i>
+                    Case Summary
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <div class="border-end">
+                            <h4 class="text-primary">{{ case.case_type.split()[0] }}</h4>
+                            <small class="text-muted">Case Type</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="border-end">
+                            <h4 class="text-success">{{ case.filing_year }}</h4>
+                            <small class="text-muted">Filing Year</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="border-end">
+                            <h4 class="text-warning">{{ case.orders|length if case.orders else 0 }}</h4>
+                            <small class="text-muted">Documents</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div>
+                            <h4 class="text-info">{{ case.updated_at.strftime('%Y-%m-%d') }}</h4>
+                            <small class="text-muted">Last Updated</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="text-center mt-4">
+            <a href="{{ url_for('index') }}" class="btn btn-primary me-2">
+                <i class="fas fa-search me-2"></i>New Search
+            </a>
+            <a href="{{ url_for('search_history_page') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-history me-2"></i>View History
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function downloadPDF(url, title) {
+    // Create a temporary link to download the PDF
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = title.replace(/[^a-z0-9]/gi, '_').toLowerCase() + '.pdf';
+    link.target = '_blank';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+// Add some interactive features
+document.addEventListener('DOMContentLoaded', function() {
+    // Add hover effects to cards
+    const cards = document.querySelectorAll('.card');
+    cards.forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+        });
+        
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+    
+    // Add copy functionality for case number
+    const caseNumber = document.querySelector('td:contains("{{ case.case_number }}")');
+    if (caseNumber) {
+        caseNumber.style.cursor = 'pointer';
+        caseNumber.title = 'Click to copy';
+        caseNumber.addEventListener('click', function() {
+            navigator.clipboard.writeText('{{ case.case_number }}');
+            // Show a temporary tooltip
+            const tooltip = document.createElement('div');
+            tooltip.className = 'position-fixed bg-dark text-white px-2 py-1 rounded';
+            tooltip.style.top = this.offsetTop - 30 + 'px';
+            tooltip.style.left = this.offsetLeft + 'px';
+            tooltip.style.zIndex = '9999';
+            tooltip.textContent = 'Copied!';
+            document.body.appendChild(tooltip);
+            setTimeout(() => tooltip.remove(), 1000);
+        });
+    }
+});
+</script>
+{% endblock %} 

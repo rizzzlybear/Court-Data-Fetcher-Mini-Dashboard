@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  court-tracker:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=production
+      - FLASK_DEBUG=0
+      - DATABASE_URL=sqlite:///court_tracker.db
+      - PLAYWRIGHT_HEADLESS=true
+      - DELAY_MIN=1
+      - DELAY_MAX=3
+      - MAX_RETRIES=3
+      - COURT_BASE_URL=https://delhihighcourt.nic.in
+      - SECRET_KEY=${SECRET_KEY:-your-secret-key-change-in-production}
+    volumes:
+      - ./downloads:/app/downloads
+      - ./logs:/app/logs
+      - court_data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  court_data:
+    driver: local 

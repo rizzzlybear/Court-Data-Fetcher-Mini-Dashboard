@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block title %}Search Cases - Indian Court Case Tracker{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <!-- Header -->
+        <div class="text-center mb-5">
+            <h1 class="display-4 fw-bold text-primary mb-3">
+                <i class="fas fa-search me-3"></i>
+                Search Court Cases
+            </h1>
+            <p class="lead text-muted">
+                Search for case information from the Delhi High Court
+            </p>
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle me-2"></i>
+                <strong>Target Court:</strong> Delhi High Court (https://delhihighcourt.nic.in/)
+            </div>
+        </div>
+
+        <!-- Search Form -->
+        <div class="card">
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('search') }}" id="searchForm">
+                    <div class="row">
+                        <!-- Case Type -->
+                        <div class="col-md-4 mb-3">
+                            <label for="case_type" class="form-label fw-bold">
+                                <i class="fas fa-file-alt me-2"></i>Case Type
+                            </label>
+                            <select class="form-select" id="case_type" name="case_type" required>
+                                <option value="">Select Case Type</option>
+                                {% for case_type in case_types %}
+                                <option value="{{ case_type }}">{{ case_type }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Case Number -->
+                        <div class="col-md-4 mb-3">
+                            <label for="case_number" class="form-label fw-bold">
+                                <i class="fas fa-hashtag me-2"></i>Case Number
+                            </label>
+                            <input type="text" class="form-control" id="case_number" name="case_number" 
+                                   placeholder="e.g., 12345" required>
+                        </div>
+
+                        <!-- Filing Year -->
+                        <div class="col-md-4 mb-3">
+                            <label for="filing_year" class="form-label fw-bold">
+                                <i class="fas fa-calendar me-2"></i>Filing Year
+                            </label>
+                            <input type="number" class="form-control" id="filing_year" name="filing_year" 
+                                   placeholder="e.g., 2023" min="1990" max="2030" required>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="text-center mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-search me-2"></i>
+                            Search Case
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Loading Spinner -->
+        <div class="loading" id="loading">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-3 text-muted">Searching for case information...</p>
+        </div>
+
+        <!-- Information Cards -->
+        <div class="row mt-5">
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="fas fa-users fa-3x text-primary mb-3"></i>
+                        <h5 class="card-title">Parties Information</h5>
+                        <p class="card-text">Get petitioner and respondent details for any case.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="fas fa-calendar-alt fa-3x text-success mb-3"></i>
+                        <h5 class="card-title">Case Dates</h5>
+                        <p class="card-text">View filing dates and next hearing schedules.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="fas fa-file-pdf fa-3x text-warning mb-3"></i>
+                        <h5 class="card-title">Orders & Judgments</h5>
+                        <p class="card-text">Download latest orders and judgment PDFs.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Searches -->
+        <div class="mt-5">
+            <h4 class="mb-3">
+                <i class="fas fa-history me-2"></i>
+                Recent Searches
+            </h4>
+            <div id="recentSearches">
+                <div class="text-center text-muted">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    Loading recent searches...
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Form validation
+    const form = document.getElementById('searchForm');
+    const loading = document.getElementById('loading');
+    
+    form.addEventListener('submit', function(e) {
+        // Show loading spinner
+        loading.style.display = 'block';
+        
+        // Validate form
+        const caseType = document.getElementById('case_type').value;
+        const caseNumber = document.getElementById('case_number').value;
+        const filingYear = document.getElementById('filing_year').value;
+        
+        if (!caseType || !caseNumber || !filingYear) {
+            e.preventDefault();
+            alert('Please fill in all fields');
+            loading.style.display = 'none';
+            return;
+        }
+        
+        if (filingYear < 1990 || filingYear > 2030) {
+            e.preventDefault();
+            alert('Please enter a valid year between 1990 and 2030');
+            loading.style.display = 'none';
+            return;
+        }
+    });
+    
+    // Load recent searches
+    loadRecentSearches();
+});
+
+function loadRecentSearches() {
+    fetch('/api/queries')
+        .then(response => response.json())
+        .then(data => {
+            const container = document.getElementById('recentSearches');
+            
+            if (data.length === 0) {
+                container.innerHTML = '<div class="text-center text-muted">No recent searches</div>';
+                return;
+            }
+            
+            const table = `
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Case Type</th>
+                                <th>Case Number</th>
+                                <th>Year</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${data.slice(0, 5).map(query => `
+                                <tr>
+                                    <td>${query.case_type}</td>
+                                    <td>${query.case_number}</td>
+                                    <td>${query.filing_year}</td>
+                                    <td>
+                                        <span class="badge bg-${query.status === 'success' ? 'success' : query.status === 'error' ? 'danger' : 'warning'}">
+                                            ${query.status}
+                                        </span>
+                                    </td>
+                                    <td>${new Date(query.timestamp).toLocaleDateString()}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            
+            container.innerHTML = table;
+        })
+        .catch(error => {
+            console.error('Error loading recent searches:', error);
+            document.getElementById('recentSearches').innerHTML = 
+                '<div class="text-center text-muted">Unable to load recent searches</div>';
+        });
+}
+</script>
+{% endblock %} 
